@@ -21,23 +21,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The package supports PHP 8.1, but no installable Pest release does, so 8.1 gets a syntax check only.
-  lint-php81:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: 8.1
-          coverage: none
-
-      - name: Lint
-        run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
-
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
@@ -45,8 +28,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        php: [8.2, 8.3, 8.4]
+        php: [8.1, 8.2, 8.3, 8.4]
         stability: [prefer-lowest, prefer-stable]
+        exclude:
+          - php: 8.1
+            stability: prefer-lowest
 
     name: P${{ matrix.php }} - ${{ matrix.stability }} - ${{ matrix.os }}
 
@@ -65,6 +51,11 @@ jobs:
         run: |
           echo "::add-matcher::${{ runner.tool_cache }}/php.json"
           echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
+
+      # Every Pest for PHP 8.1 (Pest 2, on PHPUnit 10) has open security advisories, so Composer installs it only with its audit block off.
+      - name: Allow the PHP 8.1 test tools
+        if: matrix.php == '8.1'
+        run: composer config audit.block-insecure false
 
       - name: Install dependencies
         run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction

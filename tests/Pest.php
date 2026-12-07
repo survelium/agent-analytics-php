@@ -22,7 +22,9 @@ function removeDirectory(string $path): void
         is_dir($file) ? removeDirectory($file) : unlink($file);
     }
 
-    @rmdir($path);
+    if (is_dir($path)) {
+        rmdir($path);
+    }
 }
 
 /**
